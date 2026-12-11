@@ -1,23 +1,18 @@
-// Переключатель языка (RU/EN) для юридических документов Starty.
-// Один и тот же URL документа отдаётся в CWS Developer Dashboard независимо
-// от языка — переключение происходит внутри страницы, а не через отдельные
-// файлы/ссылки. Определение языка при первом заходе (по navigator.language)
-// делается инлайн-скриптом в <head> каждой страницы — раньше первой отрисовки,
-// чтобы не было мигания не тем языком. Этот файл только навешивает обработчики
-// на кнопки переключения и подсвечивает активный язык — можно грузить не blocking.
-document.addEventListener('DOMContentLoaded', function () {
-  function setActiveButton(lang) {
-    document.querySelectorAll('.lang-toggle button').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.lang === lang);
-    });
+(function(){
+  function apply(lang){
+    if(window.startyLegalLanguages.indexOf(lang)<0)return;
+    document.documentElement.dataset.lang=lang;document.documentElement.lang=lang;
+    var select=document.getElementById('legal-language');if(select)select.value=lang;
+    var labels={ru:'Язык',en:'Language',es:'Idioma','pt-BR':'Idioma',fr:'Langue',de:'Sprache',it:'Lingua'};
+    if(select)select.setAttribute('aria-label',labels[lang]);
+    var title=document.querySelector('h1 .lang-'+lang);if(title)document.title=title.textContent+' — Starty';
+    document.querySelectorAll('a[href]').forEach(function(a){var href=a.getAttribute('href');if(!/^[\w-]+\.html(?:[?#]|$)/.test(href))return;var url=new URL(href,location.href);url.searchParams.set('lang',lang);a.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);});
   }
-  setActiveButton(document.documentElement.getAttribute('data-lang') || 'ru');
-  document.querySelectorAll('.lang-toggle button').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var lang = btn.dataset.lang;
-      document.documentElement.setAttribute('data-lang', lang);
-      try { localStorage.setItem('starty_legal_lang', lang); } catch (e) {}
-      setActiveButton(lang);
+  document.addEventListener('DOMContentLoaded',function(){
+    apply(document.documentElement.dataset.lang||'en');
+    var select=document.getElementById('legal-language');if(!select)return;
+    select.addEventListener('change',function(){var lang=select.value;apply(lang);try{localStorage.setItem('starty_legal_lang',lang);}catch(e){}
+      try{var url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(null,'',url);}catch(e){}
     });
   });
-});
+})();
